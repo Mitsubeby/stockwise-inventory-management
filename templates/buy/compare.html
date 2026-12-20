@@ -1,0 +1,62 @@
+<section class="panel">
+  <div class="panel-head"><div><h2>Banding sebut harga</h2><p class="hint">{{ vendors|length }} vendor · Harga seunit dalam RM</p></div>
+    {% if proposing %}<button type="button" class="btn compact" data-pick="best">{{ icon('list-checks') }}Pilih termurah setiap SKU</button>{% endif %}
+  </div>
+  <div class="offer-list">
+    {% for sid,v in vendors.items() %}
+    <div>
+      <strong>{{ v.name }}</strong>
+      <small>{{ v.quotation_no }} · {{ v.delivery_days }} hari</small>
+      <div class="offer-amount">{{ v.total|rm }}</div>
+      {% if not v.complete %}<small>Jumlah untuk item ditawarkan sahaja</small>{% endif %}
+      <small>{{ v.prices|length }} / {{ lines|length }} produk{{ ' · Tidak aktif' if not v.is_active }}</small>
+      {% if proposing and v.is_active %}
+      <div class="actions">
+        {% if v.complete %}<button type="button" class="btn compact" data-pick="{{ sid }}">Pilih semua</button>{% endif %}
+        <a class="text-link" href="{{ url_for('purchasing.quote',pr_id=pr.pr_id,sid=sid) }}">Edit</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if proposing %}<form method="post" action="{{ url_for('purchasing.propose',pr_id=pr.pr_id) }}" id="proposal" data-budget="{{ pr.budget }}" data-single="{{ single or '' }}">{{ version(pr) }}{% endif %}
+  <div class="table-wrap"><table class="compare-table">
+    <thead><tr><th>Produk</th>{% for v in vendors.values() %}<th>{{ v.name }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for i in lines %}
+      <tr>
+        <td><strong>{{ i.product_name }}</strong><small>{{ i.sku }} · {{ i.quantity|number }} unit</small></td>
+        {% for sid,v in vendors.items() %}
+          {% set price=v.prices.get(i.product_id) %}
+          <td data-label="{{ v.name }}">
+            {% if price %}
+            <label class="check">
+              {% if proposing and v.is_active %}
+                <input type="radio" name="vendor_{{ i.product_id }}" value="{{ sid }}" required
+                  data-amount="{{ price*i.quantity }}" data-vendor="{{ v.name }}" {{ 'data-best' if sid==i.best }}
+                  aria-label="{{ i.sku }} · {{ v.name }}" {{ 'checked' if i.selected_supplier_id==sid }}>
+              {% endif %}
+              <span>{{ price|rm }}<small>{{ (price*i.quantity)|rm }} jumlah</small>
+              {% if not proposing and i.selected_supplier_id==sid %}<span class="tag blue">Dipilih</span>
+              {% elif sid==i.best and vendors|length>1 %}<span class="tag green">Terendah</span>{% endif %}</span>
+            </label>
+            {% else %}<small>Tiada tawaran</small>{% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if proposing %}
+    <div class="buy-fields">
+      <div class="receipt-info" aria-live="polite"><strong id="proposal-total">Pilih satu vendor untuk setiap produk.</strong><p id="proposal-vendors"></p></div>
+      <label>Catatan kepada Manager (pilihan)<input name="note" maxlength="255" placeholder="Contoh, pilih vendor yang boleh hantar lebih awal"></label>
+      <div class="actions"><button type="submit" class="btn primary">Hantar untuk kelulusan kedua {{ icon('arrow-right') }}</button></div>
+    </div>
+    </form>
+  {% elif reviewing %}
+    <div class="buy-fields">
+    {% for group in groups.values() %}
+      <div class="group-total"><div><strong>{{ group.vendor.name }}</strong><small>{% for item,price in group.lines %}{{ item.sku }} × {{ item.quantity }}{{ ', ' if not loop.last }}{% endfor %}</small></div><strong>{{ group.total|rm }}</strong></div>
+    {% endfor %}
+    </div>
+  {% endif %}
+</section>

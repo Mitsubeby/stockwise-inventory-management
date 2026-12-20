@@ -1,0 +1,18 @@
+[
+  {"sku": "NET-001", "product_name": "Kabel rangkaian Cat6", "category_name": "Networking", "unit_cost": "12.50", "current_stock": 50, "reorder_level": 15},
+  {"sku": "NET-002", "product_name": "Router Wi-Fi", "category_name": "Networking", "unit_cost": "165.00", "current_stock": 4, "reorder_level": 5},
+  {"sku": "NET-003", "product_name": "Switch rangkaian 8 port", "category_name": "Networking", "unit_cost": "89.00", "current_stock": 8, "reorder_level": 5},
+  {"sku": "NET-004", "product_name": "Penyambung RJ45 (pek 10)", "category_name": "Networking", "unit_cost": "8.50", "current_stock": 0, "reorder_level": 10},
+  {"sku": "IT-001", "product_name": "Tetikus USB", "category_name": "IT equipment", "unit_cost": "22.90", "current_stock": 32, "reorder_level": 10},
+  {"sku": "IT-002", "product_name": "Papan kekunci USB", "category_name": "IT equipment", "unit_cost": "39.90", "current_stock": 14, "reorder_level": 8},
+  {"sku": "IT-003", "product_name": "Kabel HDMI 2 meter", "category_name": "IT equipment", "unit_cost": "17.50", "current_stock": 6, "reorder_level": 6},
+  {"sku": "IT-004", "product_name": "Hab USB-C", "category_name": "IT equipment", "unit_cost": "75.00", "current_stock": 0, "reorder_level": 4},
+  {"sku": "SAF-001", "product_name": "Topi keselamatan", "category_name": "Safety", "unit_cost": "29.00", "current_stock": 25, "reorder_level": 8},
+  {"sku": "SAF-002", "product_name": "Vest pantul cahaya", "category_name": "Safety", "unit_cost": "15.00", "current_stock": 35, "reorder_level": 10},
+  {"sku": "SAF-003", "product_name": "Sarung tangan kerja", "category_name": "Safety", "unit_cost": "9.80", "current_stock": 7, "reorder_level": 12},
+  {"sku": "SAF-004", "product_name": "Cermin mata keselamatan", "category_name": "Safety", "unit_cost": "11.50", "current_stock": 18, "reorder_level": 8},
+  {"sku": "OFF-001", "product_name": "Kertas A4 (500 helai)", "category_name": "Office", "unit_cost": "14.90", "current_stock": 60, "reorder_level": 20},
+  {"sku": "OFF-002", "product_name": "Fail dokumen", "category_name": "Office", "unit_cost": "5.60", "current_stock": 28, "reorder_level": 10},
+  {"sku": "OFF-003", "product_name": "Label inventori (100 keping)", "category_name": "Office", "unit_cost": "7.50", "current_stock": 4, "reorder_level": 5},
+  {"sku": "OFF-004", "product_name": "Pen marker kekal", "category_name": "Office", "unit_cost": "3.80", "current_stock": 0, "reorder_level": 10}
+]

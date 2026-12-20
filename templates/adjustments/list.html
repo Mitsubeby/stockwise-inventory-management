@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import pagination %}
+{% set section='adjustments' %}
+{% block title %}Kiraan stok{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Kiraan stok</h1><p>{{ pager.total }} rekod</p></div>
+{% if g.user.role=='STAFF' %}{{ link(url_for('adjustments.create'),'plus','Kiraan baharu','primary') }}{% endif %}</div>
+<section class="panel">
+{% if listing %}<div class="table-wrap"><table><thead><tr><th>Rujukan</th><th>Staff</th><th>Tarikh</th><th>Status</th><th></th></tr></thead><tbody>
+{% for item in listing %}<tr><td><a class="text-link" href="{{ url_for('adjustments.detail',count_id=item.count_id) }}">ADJ-{{ item.count_id }}</a></td>
+<td data-label="Staff">{{ item.requester }}</td><td data-label="Tarikh">{{ item.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+<td data-label="Status"><span class="tag {{ 'green' if item.status in ('APPROVED','MATCHED') else 'amber' if item.status in ('SUBMITTED','RETURNED') else 'red' }}">{{ labels[item.status] }}</span></td>
+<td>{{ link(url_for('adjustments.detail',count_id=item.count_id),'arrow-right','Buka','compact') }}</td></tr>{% endfor %}
+</tbody></table></div>{{ pagination(pager) }}
+{% else %}<div class="empty"><h2>Belum ada kiraan stok</h2><p class="hint">Staff boleh mula dengan kiraan fizikal produk di gudang.</p></div>{% endif %}
+</section>
+{% endblock %}

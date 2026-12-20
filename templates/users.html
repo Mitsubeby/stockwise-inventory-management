@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set section='users' %}
+{% block title %}Pengguna{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Pengguna</h1>{{ link(url_for('catalog.user_form'),'plus','Tambah pengguna','primary') }}</div>
+<div class="table-wrap panel">
+<table>
+  <thead><tr><th>Nama</th><th>E-mel</th><th>Peranan</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for u in users %}
+    <tr>
+      <td><strong>{{ u.name }}</strong></td><td data-label="E-mel">{{ u.email }}</td>
+      <td data-label="Peranan">{{ roles[u.role] }}</td>
+      <td data-label="Status"><span class="tag {{ 'green' if u.is_active }}">{{ 'Aktif' if u.is_active else 'Tidak aktif' }}</span></td>
+      <td>{{ link(url_for('catalog.user_form',item_id=u.user_id),'pencil','Edit','compact') }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

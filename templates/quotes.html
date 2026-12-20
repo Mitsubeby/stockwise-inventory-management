@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "ui.html" import quote_status,filter_actions %}
+{% set section='quotes' %}
+{% block title %}Arkib quotation{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Arkib quotation</h1><p>Pesanan satu produk sebelum pengenalan PR.</p></div>
+  {{ link(url_for('purchasing.index_requests'),'arrow-left','Permintaan pembelian') }}
+</div>
+<form class="filters">
+  <select name="status" aria-label="Status quotation">
+    <option value="">Semua status</option>
+    {% for code,label in states.items() %}
+      {% if g.user.role!='STAFF' or code not in ('DRAFT','SELECTED') %}
+      <option value="{{ code }}" {{ 'selected' if status==code }}>{{ label }}</option>
+      {% endif %}
+    {% endfor %}
+  </select>
+  {{ filter_actions('procurement.index') }}
+</form>
+<div class="panel table-wrap" id="filter-results">
+{% if quotes %}
+  <table>
+    <thead><tr><th>Pesanan</th><th>Vendor</th><th class="num">Jumlah tawaran</th><th class="num">Diterima / unit</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for q in quotes %}
+      <tr>
+        <td><a class="text-link" href="{{ url_for('procurement.detail',quote_id=q.quote_id) }}">#{{ q.quote_id }} · {{ q.product_name }}</a><small>{{ q.sku }} · {{ q.created_at.strftime('%d/%m/%Y') }}</small></td>
+        <td data-label="Vendor"><div>{{ q.supplier or 'Belum dipilih' }}<small>{{ q.quotation_no or '' }}</small></div></td>
+        <td class="num" data-label="Jumlah tawaran">{{ (q.price*q.quantity)|rm if q.price else '—' }}</td>
+        <td class="num" data-label="Diterima / unit">{{ q.received_qty|number }} / {{ q.quantity|number }}</td>
+        <td data-label="Status">{{ quote_status(q, states) }}</td>
+        <td><a href="{{ url_for('procurement.detail',quote_id=q.quote_id) }}" class="btn compact">Buka{{ icon('arrow-right') }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <div class="empty">
+    {{ icon('files') }}
+    <h2>{{ 'Tiada quotation sepadan' if status else 'Belum ada quotation' }}</h2>
+    <p class="hint">{% if status %}<a class="text-link" href="{{ url_for('procurement.index') }}">Lihat semua status</a>
+    
+    {% else %}Tiada rekod lama.{% endif %}</p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

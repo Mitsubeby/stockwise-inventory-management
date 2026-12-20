@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.stockwise/
+/akses-demo.txt
+.stockwise-start.lock
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+data/hash_key.sql
+data/active_user.sql
+StockWise_Project_Documentation.pdf

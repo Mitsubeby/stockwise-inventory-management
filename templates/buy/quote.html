@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from 'buy/shared.html' import version,products_upload %}
+{% set section='quotes' %}
+{% block title %}Quotation · PR-{{ pr.pr_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ vendor.name }}</h1><p>PR-{{ pr.pr_id }} · {{ pr.purpose }}</p></div>
+  <div class="actions">
+    {% if demo and not offer and vendor.name in ('Rangkaian Maju','Peralatan Sinar') %}
+    {{ link(url_for('purchasing.quote',pr_id=pr.pr_id,sid=vendor.supplier_id,example=1),'file-text','Isi harga contoh') }}{% endif %}
+    {{ link(url_for('purchasing.detail',pr_id=pr.pr_id),'arrow-left','Kembali ke PR') }}
+  </div>
+</div>
+<form method="post" class="quote-stack" data-bulk-form>
+  {{ version(pr) }}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <section class="panel buy-fields pair">
+    <label>No. sebut harga<input name="quotation_no" required maxlength="50" value="{{ values.get('quotation_no','') }}" placeholder="QT-001"></label>
+    <label>Penghantaran (hari)<input name="delivery_days" type="number" min="0" required inputmode="numeric" value="{{ values.get('delivery_days','') }}"></label>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Harga tawaran</h2><p class="hint">Kosongkan harga jika vendor tidak menawarkan sesuatu produk.</p></div></div>
+    {{ products_upload('harga seunit','NET-001,11.80\nIT-001,22.00') }}
+    <div class="table-wrap"><table class="line-table">
+      <thead><tr><th>Produk</th><th class="num">Unit</th><th class="num">Harga seunit (RM)</th><th class="num">Jumlah</th></tr></thead>
+      <tbody>{% for p in lines %}
+        <tr>
+          <td><strong>{{ p.product_name }}</strong><small>{{ p.sku }}</small></td>
+          <td data-label="Unit" class="num">{{ p.quantity|number }}</td>
+          <td data-label="RM seunit" class="num"><input name="price_{{ p.product_id }}" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Harga {{ p.sku }}" data-sku="{{ p.sku }}" data-qty="{{ p.quantity }}" value="{{ values.get('price_'~p.product_id,'') }}" placeholder="—"></td>
+          <td data-label="Jumlah" class="num" data-subtotal>—</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  <div class="panel panel-head buy-submit"><strong data-count aria-live="polite"></strong>
+    <button type="submit" class="btn primary">{{ icon('check') }}Simpan quotation</button></div>
+</form>
+{% endblock %}

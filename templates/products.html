@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from 'ui.html' import category_select,filter_actions,pagination,status as stock_status %}
+{% set section='products' %}
+{% block title %}Produk{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Produk</h1><p id="filter-summary" aria-live="polite">{{ pager.total|number }} produk · {{ units|number }} unit dalam stok</p></div>
+  {% if admin %}{{ link(url_for('catalog.product_form'),'plus','Tambah produk','primary') }}{% endif %}
+</div>
+<form class="filters">
+  <label class="search">{{ icon('search') }}<input name="q" aria-label="Cari produk" value="{{ q }}" placeholder="Cari nama produk atau SKU"></label>
+  {{ category_select(categories,category) }}
+  <select name="status" aria-label="Status stok">
+    {% for value, label in [('', 'Semua stok'),('cukup','Cukup'),('rendah','Stok rendah'),('habis','Stok habis'),('arkib','Diarkib')] %}
+    {% if value!='arkib' or admin %}<option value="{{ value }}" {{ 'selected' if value==status }}>{{ label }}</option>{% endif %}
+    {% endfor %}
+  </select>
+  {{ filter_actions('products') }}
+</form>
+<div id="filter-results" class="panel">
+{% if products %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Nama produk</th><th>Kategori</th><th class="num">WAC seunit</th><th class="num">Baki</th><th class="num">Paras pesan</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in products %}
+    <tr>
+      <td><div class="product-name"><span class="tile">{{ icon({'Networking':'ethernet-port','IT equipment':'monitor','Safety':'hard-hat','Office':'files'}.get(p.category_name,'package')) }}</span>
+        <div><strong>{{ p.product_name }}</strong><small>{{ p.sku }}</small></div></div></td>
+      <td data-label="Kategori">{{ p.category_name }}</td>
+      <td class="num" data-label="WAC seunit">{{ p.unit_cost|rm }}</td>
+      <td class="num" data-label="Baki"><strong>{{ p.current_stock|number }}</strong></td>
+      <td class="num" data-label="Paras pesan">{{ p.reorder_level|number }}</td>
+      <td data-label="Status">{{ stock_status(p) }}</td>
+      <td><div class="actions">
+        <a class="action" aria-label="Sejarah {{ p.sku }}" title="Sejarah stok" href="{{ url_for('reports.history',product=p.product_id) }}">{{ icon('history') }}</a>
+        {% if operator and p.is_active %}
+          <a class="action" aria-label="Stok masuk {{ p.sku }}" title="Stok masuk" href="{{ url_for('inventory.movement',kind='IN',product_id=p.product_id) }}">{{ icon('arrow-down-left') }}<span>Masuk</span></a>
+          <a class="action" aria-label="Stok keluar {{ p.sku }}" title="Stok keluar" href="{{ url_for('inventory.movement',kind='OUT',product_id=p.product_id) }}">{{ icon('arrow-up-right') }}<span>Keluar</span></a>
+        {% endif %}
+        {% if admin %}<a class="action" aria-label="Edit {{ p.sku }}" title="Edit produk" href="{{ url_for('catalog.product_form',item_id=p.product_id) }}">{{ icon('pencil') }}</a>{% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pagination(pager) }}
+{% else %}<p class="empty">Tiada produk sepadan. Cuba nama, SKU atau penapis lain.</p>{% endif %}
+</div>
+{% endblock %}

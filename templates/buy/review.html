@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% set section='IN' %}
+{% block title %}Semak WAC · PO-{{ po.po_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Semak stok masuk</h1><p>PO-{{ po.po_id }} · {{ po.supplier_name }} · {{ header.invoice_no }} · {{ header.received_on.strftime('%d/%m/%Y') }}</p></div>
+  <span class="tag amber">Belum direkod</span>
+</div>
+<form method="post" class="quote-stack">
+  {{ csrf() }}
+  <input type="hidden" name="request_key" value="{{ key }}">
+  <input type="hidden" name="review" value="{{ token }}">
+  <input type="hidden" name="invoice_no" value="{{ header.invoice_no }}">
+  <input type="hidden" name="received_on" value="{{ header.received_on }}">
+  <input type="hidden" name="remarks" value="{{ header.remarks }}">
+  {% if warning %}<div class="alert" role="alert">{{ warning }}</div>{% endif %}
+  <section class="panel">
+    <div class="panel-head"><div><h2>Kos purata berwajaran (WAC)</h2>
+      <p class="hint">WAC baharu = (nilai stok lama + kos barang diterima) ÷ jumlah unit selepas penerimaan.</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Produk</th><th class="num">Unit stok</th><th class="num">Harga invois</th><th class="num">Kos diterima</th><th class="num">WAC seunit</th></tr></thead>
+      <tbody>
+      {% for l in lines %}{% set i=l.item %}
+        <tr><td><strong>{{ i.product_name }}</strong><small>{{ i.sku }} · Baki PO {{ (i.remaining-l.qty)|number }} unit</small>
+          <input type="hidden" name="qty_{{ i.product_id }}" value="{{ l.qty }}">
+          <input type="hidden" name="price_{{ i.product_id }}" value="{{ l.price }}"></td>
+          <td class="num" data-label="Unit stok">{{ i.current_stock|number }} + {{ l.qty|number }} → <strong>{{ l.balance|number }}</strong></td>
+          <td class="num" data-label="Harga invois">{{ l.price|rm }}{% if l.price!=i.price %}<small><span class="tag amber">PO {{ i.price|rm }}</span></small>{% endif %}</td>
+          <td class="num" data-label="Kos diterima">{{ l.costs.purchase|rm }}</td>
+          <td class="num" data-label="WAC">{{ i.unit_cost|rm }} → <strong>{{ l.costs.average|rm }}</strong>
+            <small>{{ l.costs.total|rm }} ÷ {{ l.balance|number }}</small></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="buy-fields">
+      {% if header.remarks %}<div>{{ header.remarks }}</div>{% endif %}
+      <div class="group-total"><strong>Jumlah penerimaan ini</strong><strong>{{ total|rm }}</strong></div>
+      <div class="group-total"><div>PR-{{ pr.pr_id }} · Jumlah invois dan baki pesanan<small>Termasuk semua vendor dalam PR ini</small></div>
+        <strong>{{ projected|rm }} / {{ pr.budget|rm }}</strong></div>
+    </div>
+  </section>
+  <div class="panel panel-head buy-submit">
+    <button class="btn" name="action" value="edit">{{ icon('pencil') }}Ubah butiran</button>
+    <button class="btn primary" name="action" value="confirm">{{ icon('check') }}Sahkan stok masuk</button>
+  </div>
+</form>
+{% endblock %}

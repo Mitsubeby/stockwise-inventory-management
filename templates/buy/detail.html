@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% from 'buy/shared.html' import status,version,po_table %}
+{% set section='quotes' if pr.stage in ('QUOTING','REVIEW') and g.user.role!='STAFF' else 'requests' %}
+{% block title %}PR-{{ pr.pr_id }}{% endblock %}
+{% block content %}
+{% set staff=g.user.role=='STAFF' %}
+{% set manager=g.user.role=='MANAGER' %}
+{% set proposing=admin and pr.stage=='QUOTING' %}
+{% set reviewing=pr.stage=='REVIEW' %}
+{% set phases=['Semakan PR','Quotation','Semakan vendor','Pesanan','Stok masuk'] %}
+{% set step={'SUBMITTED':1,'RETURNED':1,'QUOTING':2,'REVIEW':3,'ORDERED':4,'PARTIAL':5,'COMPLETED':6}.get(pr.stage,0) %}
+<div class="page-head">
+  <div><h1>PR-{{ pr.pr_id }}</h1><p>{{ pr.purpose }}</p></div>
+  <div class="actions">{{ status(pr.stage,stages) }}{{ link(url_for('purchasing.index_requests'),'arrow-left','Semua PR') }}</div>
+</div>
+<div class="quote-stack">
+  <section class="panel">
+    {% if step %}
+    <ol class="approval-track" aria-label="Proses pembelian">
+      {% for name in phases %}
+      <li class="{{ 'done' if loop.index<step }}" {% if loop.index==step %}aria-current="step"{% endif %}>
+        {% if loop.index<step %}{{ icon('circle-check') }}{% else %}{{ icon('circle-dot' if loop.index==step else 'circle') }}{% endif %}{{ name }}
+      </li>
+      {% endfor %}
+    </ol>
+    {% if (pr.stage=='SUBMITTED' and not manager) or (pr.stage=='REVIEW' and not manager) or (pr.stage=='QUOTING' and not admin) %}
+    <div class="next-step">
+      {% if pr.stage=='SUBMITTED' %}Manager akan semak keperluan dan had bajet di <strong>Permintaan (PR)</strong>.
+      {% elif pr.stage=='QUOTING' %}Admin boleh masukkan tawaran vendor melalui <strong>Quotation</strong>.
+      {% else %}Manager akan semak pilihan vendor di <strong>Permintaan (PR)</strong> sebelum PO dijana.{% endif %}
+    </div>
+    {% endif %}
+    {% endif %}
+    <dl class="order-facts">
+      <div><dt>Pemohon</dt><dd>{{ pr.requester }}</dd></div>
+      <div><dt>Produk dimohon</dt><dd>{{ lines|length }} SKU</dd></div>
+      <div><dt>Anggaran</dt><dd>{{ pr.estimate|rm }}</dd></div>
+      <div><dt>Had diluluskan</dt><dd>{{ pr.budget|rm if pr.budget else '—' }}</dd></div>
+    </dl>
+    {% if pr.stage in ('RETURNED','REJECTED') or (pr.stage=='QUOTING' and events[0].action=='Pilihan vendor dipulangkan') %}
+    <div class="panel-head"><div><strong>{{ events[0].action }}</strong><p class="hint">{{ events[0].note }}</p></div>
+      {% if staff and pr.stage=='RETURNED' %}{{ link(url_for('purchasing.create',pr_id=pr.pr_id),'pencil','Pinda PR','primary') }}{% endif %}
+    </div>
+    {% endif %}
+  </section>
+  {% if orders %}
+  <section class="panel">
+    <div class="panel-head"><h2>Pesanan pembelian</h2><strong>{{ orders|sum(attribute='total')|rm }}</strong></div>
+    {{ po_table(orders, operator) }}
+    <dl class="order-facts order-summary">
+      <div><dt>Invois diterima</dt><dd>{{ costs.actual|rm }}</dd></div>
+      <div><dt>Belum diterima</dt><dd>{{ costs.pending|rm }}</dd></div>
+      <div><dt>Jumlah komitmen</dt><dd>{{ costs.total|rm }}</dd></div>
+      <div><dt>Baki bajet</dt><dd>{{ (pr.budget-costs.total)|rm }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+  {% if not vendors or staff %}
+  <section class="panel">
+    <div class="panel-head"><h2>Senarai produk</h2><strong>{{ lines|sum(attribute='quantity')|number }} unit</strong></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Produk</th><th class="num">Stok semasa</th><th class="num">Dimohon</th></tr></thead>
+      <tbody>{% for i in lines %}
+        <tr><td><strong>{{ i.product_name }}</strong><small>{{ i.sku }}{{ ' · Tidak aktif' if not i.is_active }}</small></td>
+          <td class="num" data-label="Stok semasa">{{ i.current_stock|number }}</td>
+          <td class="num" data-label="Dimohon">{{ i.quantity|number }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+  {% if proposing %}
+  <section class="panel">
+    <div class="panel-head"><div><h2>Tambah quotation</h2><p class="hint">Pilih vendor untuk isi harga bagi semua produk dalam PR.</p></div>
+      <a href="{{ url_for('catalog.suppliers') }}" class="text-link">Urus pembekal {{ icon('arrow-right') }}</a>
+    </div>
+    {% if suppliers %}<div class="vendor-add actions">
+      {% for s in suppliers %}{{ link(url_for('purchasing.quote',pr_id=pr.pr_id,sid=s.supplier_id),'plus',s.name,'compact') }}{% endfor %}
+    </div>{% elif not vendors %}<p class="empty">Daftarkan pembekal aktif dahulu.</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if vendors %}{% include 'buy/compare.html' %}{% endif %}
+  {% if manager and pr.stage in ('SUBMITTED','REVIEW') %}
+  <form class="panel buy-fields" method="post" action="{{ url_for('purchasing.decision',pr_id=pr.pr_id) }}">
+    {{ version(pr) }}
+    <h2>{{ 'Kelulusan 2 · Pilihan vendor' if reviewing else 'Kelulusan 1 · Permintaan pembelian' }}</h2>
+    {% if reviewing %}
+      <div class="receipt-info"><strong>{{ groups|length }} PO · {{ total|rm }}</strong> · Had {{ pr.budget|rm }}
+      {% if single and single>total %}<p>Jimat {{ (single-total)|rm }} berbanding tawaran lengkap termurah daripada satu vendor ({{ single|rm }}).</p>{% endif %}
+      {% if events and events[0].note %}<details><summary>Butiran cadangan Admin</summary>{{ events[0].note }}</details>{% endif %}
+      </div>
+      {% if total>pr.budget %}<label class="check"><input type="checkbox" name="increase" value="yes">Saya luluskan kenaikan had kepada {{ total|rm }} (tambahan {{ (total-pr.budget)|rm }}).</label>{% endif %}
+    {% else %}
+      <label>Had bajet (RM)<input type="number" min="0.01" step="0.01" inputmode="decimal" name="budget" required value="{{ pr.estimate }}"></label>
+    {% endif %}
+    <label>Catatan keputusan<textarea name="note" rows="2" maxlength="255" placeholder="Isi sebab jika pulangkan, tolak atau tambah bajet"></textarea></label>
+    <div class="actions">
+      <button class="btn primary" name="action" value="approve">{{ icon('check') }}{{ 'Lulus & jana PO' if reviewing else 'Lulus PR' }}</button>
+      <button class="btn" name="action" value="return" formnovalidate>Pulangkan kepada {{ 'Admin' if reviewing else 'Staff' }}</button>
+      <button class="btn red" name="action" value="reject" formnovalidate>Tolak</button>
+    </div>
+  </form>
+  {% endif %}
+  {% if manager and pr.stage in ('ORDERED','PARTIAL') %}
+  <details class="panel buy-fields">
+    <summary>Semak tambahan bajet invois</summary>
+    <form method="post" class="buy-fields" action="{{ url_for('purchasing.increase_budget',pr_id=pr.pr_id) }}">
+      {{ version(pr) }}
+      <label>Had baharu (RM)<input name="budget" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+      <label>Sebab kenaikan<input name="note" maxlength="255" required></label>
+      <button class="btn">Luluskan tambahan bajet</button>
+    </form>
+  </details>
+  {% endif %}
+  <section class="panel">
+    <div class="panel-head"><h2>Sejarah tindakan</h2>{{ icon('history') }}</div>
+    <ol class="audit">
+    {% for e in events %}
+      <li><div><strong>{{ e.action }}</strong><small>{{ e.name }} · {{ roles[e.actor_role] }} · {{ e.occurred_at.strftime('%d/%m/%Y %H:%M') }}</small></div>
+        {% if e.note and not (staff and e.actor_role=='ADMIN' and not e.action.startswith('GRN-')) %}<span>{{ e.note }}</span>{% endif %}
+      </li>
+    {% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}

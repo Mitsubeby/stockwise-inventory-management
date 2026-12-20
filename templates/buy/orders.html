@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import pagination %}
+{% from 'buy/shared.html' import po_table %}
+{% set section='IN' if inbox else 'orders' %}
+{% block title %}{{ 'Stok masuk' if inbox else 'Pesanan pembelian' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ self.title() }}</h1><p id="filter-summary" aria-live="polite">{{ pager.total }} PO{{ ' menunggu barang' if inbox }}{{ ' · '~selected.sku if selected }}</p></div>
+  <div class="actions">
+    {% if inbox %}{{ link(url_for('purchasing.orders'),'files','Semua PO') }}{% endif %}
+    {% if not inbox %}{{ link(url_for('procurement.index'),'archive','Arkib quotation') }}{% endif %}
+    {{ link(url_for('purchasing.index_requests'),'clipboard-list','Permintaan (PR)') }}
+  </div>
+</div>
+<form class="filters">
+  <label class="search">{{ icon('search') }}<input name="q" aria-label="Cari pesanan" value="{{ q }}" placeholder="Cari PO, PR, vendor atau no. sebut harga"></label>
+  {% if product %}<input type="hidden" name="product_id" value="{{ product }}">{% endif %}
+  {% if not inbox %}
+  <select name="status" aria-label="Status PO">
+    <option value="">Semua status</option>
+    <option value="open" {{ 'selected' if status=='open' }}>Belum selesai</option>
+    <option value="partial" {{ 'selected' if status=='partial' }}>Diterima sebahagian</option>
+    <option value="complete" {{ 'selected' if status=='complete' }}>Selesai</option>
+  </select>
+  {% endif %}
+  <noscript><button class="btn" type="submit">Tapis</button></noscript>
+  <a class="text-link" href="{{ request.path }}">{{ icon('rotate-ccw') }}Set semula</a>
+</form>
+<div class="quote-stack" id="filter-results">
+  <section class="panel">
+  {% if orders %}
+    {{ po_table(orders,operator) }}
+    {{ pagination(pager) }}
+  {% else %}
+    <div class="empty">{{ icon('package-check') }}
+      <h2>{{ 'Tiada PO sepadan' if q or product or (status and not inbox) else ('Tiada barang yang perlu diterima' if inbox else 'Belum ada pesanan') }}</h2>
+      <p class="hint">PO dijana selepas Manager meluluskan pilihan vendor. Setiap vendor mendapat satu PO.</p>
+    </div>
+  {% endif %}
+  </section>
+  {% if legacy %}
+  <section class="panel buy-fields">
+    <h2>Pesanan terdahulu yang masih terbuka</h2>
+    {% for o in legacy %}
+    <a class="text-link" href="{{ url_for('inventory.movement',kind='IN',quote_id=o.quote_id) }}">{{ o.quotation_no }} · {{ o.supplier }} · {{ o.sku }} · Baki {{ o.remaining }} unit {{ icon('arrow-right') }}</a>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

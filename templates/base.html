@@ -1,0 +1,65 @@
+{% from 'ui.html' import icon, brand, csrf, link %}
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inventori{% endblock %} · StockWise</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static',filename='vendor/lucide.min.js') }}"></script>
+  {% block scripts %}{% endblock %}
+  <script defer src="{{ url_for('static',filename='main.js') }}"></script>
+  {% if g.user %}<script defer src="{{ url_for('static',filename='purchasing.js') }}"></script>{% endif %}
+</head>
+<body>
+{% macro nav(href, id, symbol, text) %}
+<a href="{{ href }}" {% if section==id %}aria-current="page"{% endif %}>{{ icon(symbol) }}{{ text }}</a>
+{% endmacro %}
+{% if g.user %}
+{% set admin = g.user.role=='ADMIN' %}
+{% set operator = g.user.role in ('ADMIN','STAFF') %}
+<header class="mobile-bar">
+  <a href="{{ url_for('home') }}">{{ brand() }}</a>
+  <button class="plain" form="logout-form" type="submit" aria-label="Log keluar">{{ icon('log-out') }}<span>Log keluar</span></button>
+  <button class="btn" id="menu" aria-expanded="false" aria-controls="sidebar">{{ icon('menu') }}Menu</button>
+</header>
+<aside id="sidebar">
+  <a class="rail-logo" href="{{ url_for('home') }}">{{ brand() }}</a>
+  <nav aria-label="Menu utama">
+    {{ nav(url_for('reports.dashboard'),'dashboard','layout-dashboard','Dashboard') }}
+    {{ nav(url_for('products'),'products','package','Produk') }}
+    {% if admin %}{{ nav(url_for('catalog.suppliers'),'suppliers','truck','Pembekal') }}{% endif %}
+    <hr>
+    {{ nav(url_for('purchasing.index_requests'),'requests','clipboard-list','Permintaan (PR)') }}
+    {% if g.user.role!='STAFF' %}{{ nav(url_for('purchasing.index_quotes'),'quotes','files','Quotation') }}{% endif %}
+    {{ nav(url_for('purchasing.orders'),'orders','file-check-2','Pesanan (PO)') }}
+    {% if operator %}
+      {{ nav(url_for('inventory.movement',kind='IN'),'IN','arrow-down-left','Stok masuk') }}
+      {{ nav(url_for('inventory.movement',kind='OUT'),'OUT','arrow-up-right','Stok keluar') }}
+    {% endif %}
+    {{ nav(url_for('adjustments.index'),'adjustments','clipboard-check','Kiraan stok') }}
+    {{ nav(url_for('reports.history'),'history','history','Transaksi') }}
+    {% if g.user.role != 'STAFF' %}{{ nav(url_for('reports.report'),'reports','chart-no-axes-combined','Laporan') }}{% endif %}
+    {% if admin %}{{ nav(url_for('catalog.users'),'users','users','Pengguna') }}{% endif %}
+  </nav>
+  <footer>
+    <div class="identity"><span class="avatar">{{ g.user.name[:1]|upper }}</span>
+      <div><strong>{{ g.user.name }}</strong><small>{{ roles[g.user.role] }}</small></div></div>
+    <form id="logout-form" method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button class="plain" type="submit">{{ icon('log-out') }}Log keluar</button></form>
+  </footer>
+</aside>
+{% endif %}
+<main class="{{ 'workspace' if g.user else 'public' }}">
+  {% if g.user %}
+  <div class="crumb">{{ icon('warehouse') }}Gudang utama <span>/</span> {{ self.title() }}
+    {% if demo %}<span class="demo">Demo tempatan</span>{% endif %}
+  </div>
+  {% endif %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="{{ 'alert' if category=='error' else 'notice' }}" role="status">{{ icon('circle-alert' if category=='error' else 'circle-check') }}{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

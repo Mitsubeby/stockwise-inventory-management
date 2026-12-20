@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% set section='adjustments' %}
+{% block title %}ADJ-{{ record.count_id }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>ADJ-{{ record.count_id }}</h1><p>{{ record.requester }} · {{ record.created_at.strftime('%d/%m/%Y %H:%M') }}</p></div><div class="actions"><span class="tag {{ 'green' if record.status in ('APPROVED','MATCHED') else 'amber' if record.status in ('SUBMITTED','RETURNED') else 'red' }}">{{ labels[record.status] }}</span>{{ link(url_for('adjustments.index'),'arrow-left','Kiraan stok') }}</div></div>
+<div class="quote-stack">
+{% if record.status=='RETURNED' and g.user.role=='STAFF' %}<section class="panel buy-fields"><strong>Kiraan perlu disemak semula</strong><p>{{ events[0].note }}</p>{{ link(url_for('adjustments.create',count_id=record.count_id),'pencil','Kira semula','primary') }}</section>{% endif %}
+<section class="panel"><div class="panel-head"><div><h2>Keputusan kiraan</h2><p class="hint">WAC seunit dikekalkan. Perubahan nilai dianggarkan menggunakan WAC semasa.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Produk</th><th class="num">Sistem semasa kiraan</th><th class="num">Fizikal</th><th class="num">Perbezaan</th><th>Sebab</th></tr></thead><tbody>
+{% for p in items %}{% set delta=p.counted_qty-p.system_qty %}<tr><td><strong>{{ p.product_name }}</strong><small>{{ p.sku }}</small></td>
+<td class="num" data-label="Sistem">{{ p.system_qty|number }}</td><td class="num" data-label="Fizikal">{{ p.counted_qty|number }}</td>
+<td class="num" data-label="Perbezaan"><strong>{{ '+' if delta>0 }}{{ delta|number }}</strong><small>{{ (delta*p.unit_cost)|rm }}</small></td>
+<td data-label="Sebab">{{ p.reason or '—' }}{% if record.status=='SUBMITTED' and (p.current_movement!=p.last_movement or not p.is_active) %}<small class="red">Stok atau produk berubah. Kiraan semula diperlukan.</small>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% if record.status=='SUBMITTED' and g.user.role=='MANAGER' %}<form class="panel buy-fields" method="post" action="{{ url_for('adjustments.decision',count_id=record.count_id) }}">{{ csrf() }}<input type="hidden" name="revision" value="{{ record.revision }}">
+<h2>Keputusan Manager</h2>
+{% for p in items if p.counted_qty>p.system_qty and p.unit_cost==0 %}
+<label>Kos seunit {{ p.sku }} (RM)<input name="cost_{{ p.product_id }}" type="number" min="0.01" step="0.01" inputmode="decimal"><small>WAC semasa RM0.00. Semak kos sebelum lulus. Kos ini digunakan sebagai WAC bagi baki selepas pelarasan.</small></label>
+{% endfor %}
+<label>Catatan<textarea name="note" maxlength="255" rows="2" placeholder="Isi sebab jika pulangkan atau tolak"></textarea></label>
+<div class="actions"><button class="btn primary" name="action" value="approve">Luluskan</button><button class="btn" name="action" value="return">Pulangkan untuk kira semula</button><button class="btn red" name="action" value="reject">Tolak</button></div></form>{% endif %}
+<section class="panel"><div class="panel-head"><h2>Sejarah tindakan</h2></div><ol class="audit">{% for e in events %}<li><div><strong>{{ e.action }}</strong><small>{{ e.name }} · {{ e.occurred_at.strftime('%d/%m/%Y %H:%M') }}</small></div><span>{{ e.note }}</span></li>{% endfor %}</ol></section>
+</div>{% endblock %}

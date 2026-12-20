@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% set section=kind+'s' %}
+{% set noun={'product':'produk','supplier':'pembekal','user':'pengguna'}[kind] %}
+{% set destination={'product':'products','supplier':'catalog.suppliers','user':'catalog.users'}[kind] %}
+{% set values=request.form if request.method=='POST' else item %}
+{% macro entry(key,label,type='text',limit=150,required=true,placeholder='') %}
+<label>{{ label }}<input type="{{ type }}" name="{{ key }}" value="{{ values.get(key) or '' }}" maxlength="{{ limit }}" placeholder="{{ placeholder }}" {{ 'required' if required }}></label>
+{% endmacro %}
+{% block title %}{{ 'Edit' if item else 'Tambah' }} {{ noun }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ self.title() }}</h1></div>
+<form method="post" class="panel editor">
+  {{ csrf() }}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  {% if kind=='product' %}
+    {{ entry('product_name','Nama produk') }}
+    <div class="pair">
+      <label>SKU<input name="sku" value="{{ item.sku if item else values.get('sku','') }}" maxlength="30" {{ 'readonly' if item }} required></label>
+      <label>Kategori<select name="category_id" required>
+        <option value="">Pilih kategori</option>
+        {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if values.category_id|default(0)|int==c.category_id }}>{{ c.category_name }}</option>{% endfor %}
+      </select></label>
+    </div>
+    <div class="pair">
+      <label>Kos purata (WAC)<input readonly value="{{ item.unit_cost|rm if item else 'Dikira semasa stok masuk' }}"></label>
+      <label>Paras pesanan semula<input type="number" name="reorder_level" value="{{ values.get('reorder_level',0) }}" step="1" min="0" max="4294967295" required></label>
+    </div>
+    <p class="hint">Baki {{ item.current_stock if item else 0 }} unit. Gunakan Stok masuk atau Stok keluar untuk mengubah baki.</p>
+  {% elif kind=='supplier' %}
+    {{ entry('name','Nama pembekal') }}
+    <div class="pair">{{ entry('phone','Telefon (pilihan)','tel',30,false) }}{{ entry('email','E-mel (pilihan)','email',254,false) }}</div>
+    <label>Alamat (pilihan)<textarea name="address" maxlength="255" rows="3">{{ values.get('address') or '' }}</textarea></label>
+  {% else %}
+    {{ entry('name','Nama') }}{{ entry('email','E-mel','email',254) }}
+    <label>Peranan<select name="role" required>
+      <option value="">Pilih peranan</option>
+      {% for value, label in roles.items() %}<option value="{{ value }}" {{ 'selected' if values.role==value }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>Kata laluan {{ 'baharu (pilihan)' if item else '' }}<input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" {{ 'required' if not item }} placeholder="Minimum 12 aksara"></label>
+  {% endif %}
+  <label class="check"><input type="checkbox" name="active" value="1" {% if (request.method=='POST' and values.get('active')) or (request.method=='GET' and (not item or item.is_active)) %}checked{% endif %}>{{ noun|capitalize }} aktif</label>
+  <div class="actions"><button type="submit" class="btn primary">{{ icon('check') }}Simpan {{ noun }}</button><a class="btn" href="{{ url_for(destination) }}">Batal</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% set section='adjustments' %}
+{% block title %}Kiraan fizikal{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Kiraan fizikal</h1><p>Isi hanya produk yang telah dikira. Kira semula jika stok bergerak selepas borang dibuka.</p></div>{{ link(url_for('adjustments.index'),'arrow-left','Kiraan stok') }}</div>
+<form method="post" class="quote-stack">
+{{ csrf() }}<input type="hidden" name="request_key" value="{{ key }}">
+{% if record %}<input type="hidden" name="revision" value="{{ record.revision }}">{% endif %}
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+<section class="panel">
+<div class="panel-head"><div><h2>Produk yang dikira</h2><p class="hint">Untuk perbezaan, isi sebab. Kuantiti sifar bermaksud stok fizikal habis.</p></div></div>
+<div class="table-wrap"><table class="line-table"><thead><tr><th>Produk</th><th class="num">Stok sistem</th><th class="num">Stok fizikal</th><th>Sebab perbezaan</th></tr></thead><tbody>
+{% for p in items %}<tr><td><strong>{{ p.product_name }}</strong><small>{{ p.sku }}</small><input type="hidden" name="snapshot_{{ p.product_id }}" value="{{ tokens[p.product_id] }}"></td>
+<td class="num" data-label="Stok sistem">{{ p.current_stock|number }}</td>
+<td class="num" data-label="Stok fizikal"><input name="qty_{{ p.product_id }}" type="number" min="0" max="4294967295" step="1" inputmode="numeric" aria-label="Kiraan {{ p.sku }}" value="{{ values.get('qty_'~p.product_id,'') }}" placeholder="—"></td>
+<td data-label="Sebab"><input name="reason_{{ p.product_id }}" maxlength="255" aria-label="Sebab {{ p.sku }}" value="{{ values.get('reason_'~p.product_id,'') }}" placeholder="Jika ada perbezaan"></td></tr>{% endfor %}
+</tbody></table></div></section>
+<div class="panel panel-head buy-submit"><span>Stok berubah selepas Manager luluskan.</span><button class="btn primary">Hantar kiraan {{ icon('arrow-right') }}</button></div>
+</form>
+{% endblock %}

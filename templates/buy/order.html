@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from 'buy/shared.html' import po_status %}
+{% set section='orders' %}
+{% block title %}PO-{{ po.po_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>PO-{{ po.po_id }}</h1><p>{{ po.supplier_name }} · {{ po.received|number }} / {{ po.qty|number }} unit diterima</p></div>
+  <div class="actions">
+    {% if g.user.role!='STAFF' or g.user.user_id==pr.requested_by %}{{ link(url_for('purchasing.detail',pr_id=pr.pr_id),'clipboard-list','PR-'~pr.pr_id) }}{% endif %}
+    <button class="btn" type="button" data-print>{{ icon('printer') }}Cetak / Simpan PDF</button>
+    {% if operator and po.received<po.qty %}{{ link(url_for('receiving.receive',po_id=po.po_id),'package-check','Terima stok','primary') }}{% endif %}
+  </div>
+</div>
+<div class="quote-stack">
+  <section class="panel po-paper">
+    <div class="panel-head"><div><h2>Pesanan pembelian · PO-{{ po.po_id }}</h2><p class="hint">StockWise · Gudang utama · {{ po.issued_at.strftime('%d/%m/%Y') }}</p></div>
+      <div class="screen-only">{{ po_status(po) }}</div>
+    </div>
+    <dl class="order-facts">
+      <div><dt>Vendor</dt><dd>{{ po.supplier_name }}</dd></div>
+      <div><dt>No. sebut harga</dt><dd>{{ po.quotation_no }}</dd></div>
+      <div><dt>Penghantaran</dt><dd>{{ po.delivery_days }} hari</dd></div>
+      <div><dt>Diluluskan oleh</dt><dd>{{ approver }}</dd></div>
+    </dl>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Produk</th><th class="num">Unit</th><th class="num">Harga seunit</th><th class="num">Jumlah</th><th class="num screen-only">Baki pesanan</th></tr></thead>
+      <tbody>{% for i in lines %}
+        <tr><td><strong>{{ i.product_name }}</strong><small>{{ i.sku }}</small></td>
+          <td class="num" data-label="Unit">{{ i.quantity|number }}</td>
+          <td class="num" data-label="Harga seunit">{{ i.price|rm }}</td>
+          <td class="num" data-label="Jumlah">{{ (i.quantity*i.price)|rm }}</td>
+          <td class="num screen-only" data-label="Baki pesanan">{{ i.remaining|number }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <div class="panel-head"><div><strong>Jumlah pesanan</strong>{% if receipts %}<small class="screen-only">Jumlah invois diterima {{ invoiced|rm }}</small>{% endif %}</div><h2>{{ po.total|rm }}</h2></div>
+  </section>
+  {% for grn,entries in receipts|groupby('grn_id')|reverse %}
+  {% set r=entries[0] %}
+  <section class="panel screen-only" id="grn-{{ grn }}">
+    <div class="panel-head">
+      <div><h2>GRN-{{ grn }} · {{ r.invoice_no }}</h2><p class="hint">{{ r.received_on.strftime('%d/%m/%Y') }} · Diterima oleh {{ r.actor }} · {{ entries|sum(attribute='subtotal')|rm }}</p>
+        {% if r.remarks %}<p>{{ r.remarks }}</p>{% endif %}</div>
+      {{ link(url_for('reports.history',q='GRN-'~grn),'history','Transaksi') }}
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Produk</th><th class="num">Diterima</th><th class="num">Harga invois</th><th class="num">WAC sebelum → selepas</th><th class="num">Stok selepas</th></tr></thead>
+      <tbody>{% for i in entries %}
+        <tr><td><strong>{{ i.product_name }}</strong><small>{{ i.sku }}</small></td>
+          <td class="num" data-label="Diterima">{{ i.quantity|number }}</td>
+          <td class="num" data-label="Harga invois">{{ i.purchase_unit_cost|rm }}</td>
+          <td class="num" data-label="WAC">{{ i.wac_before|rm }} → {{ i.wac_after|rm }}</td>
+          <td class="num" data-label="Stok selepas">{{ i.balance_after|number }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

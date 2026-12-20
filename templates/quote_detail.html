@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import quote_status %}
+{% set section='quotes' %}
+{% block title %}Quotation #{{ q.quote_id }}{% endblock %}
+{% macro version() %}{{ csrf() }}<input type="hidden" name="revision" value="{{ q.revision }}">{% endmacro %}
+{% block content %}
+{% set drafting=q.status=='DRAFT' %}
+{% set waiting=q.status in ('PENDING','PARTIAL') %}
+<div class="page-head">
+  <div><h1>{{ 'Arkib sebut harga' if drafting else 'Pesanan #'~q.quote_id }}</h1>
+    <p>{{ q.sku }} · {{ q.product_name }} · {{ q.quantity|number }} unit</p>
+  </div>
+  <div class="actions">{{ quote_status(q,states) }}{{ link(url_for('procurement.index'),'arrow-left','Arkib quotation') }}</div>
+</div>
+<div class="quote-stack">
+{% if q.supplier %}
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>{{ q.supplier }}</h2><p class="hint">{{ q.quotation_no }} · {{ q.delivery_days }} hari penghantaran</p></div>
+      {% if waiting and operator %}{{ link(url_for('inventory.movement',kind='IN',quote_id=q.quote_id),'arrow-down-left','Terima stok','primary') }}{% endif %}
+    </div>
+    <dl class="order-facts">
+      <div><dt>Harga seunit</dt><dd>{{ q.price|rm }}</dd></div>
+      <div><dt>Jumlah tawaran</dt><dd>{{ (q.price*q.quantity)|rm }}</dd></div>
+      <div><dt>Sudah diterima</dt><dd>{{ q.received_qty|number }} unit</dd></div>
+      <div><dt>{{ 'Baki dibatalkan' if q.status=='CANCELLED' else 'Baki pesanan' }}</dt><dd>{{ q.remaining|number }} unit</dd></div>
+    </dl>
+  </section>
+{% endif %}
+{% if g.user.role!='STAFF' %}
+  <form method="post" class="panel">
+    {{ version() }}
+    <div class="panel-head">
+      <div><h2>Tawaran vendor</h2><p class="hint">{{ offers|length }} tawaran · {{ q.quantity|number }} unit setiap tawaran</p></div>
+    </div>
+    {% if offers %}
+    <div class="table-wrap">
+      <table class="offer-table">
+        <thead><tr><th>Vendor</th><th class="num">Seunit</th><th class="num">Jumlah</th><th>Penghantaran</th><th></th></tr></thead>
+        <tbody>
+        {% for o in offers %}
+        <tr>
+          <td><label class="check">
+            <span>{{ o.name }}<small>{{ o.quotation_no }}</small></span>
+          </label></td>
+          <td data-label="Seunit" class="num">{{ o.price|rm }}</td>
+          <td data-label="Jumlah" class="num"><strong>{{ (o.price*q.quantity)|rm }}</strong></td>
+          <td data-label="Penghantaran">{{ o.delivery_days }} hari</td>
+          <td>{% if o.supplier_id==q.selected_supplier_id %}<span class="tag blue">Dipilih</span>
+              {% elif not o.is_active %}<span class="tag red">Tidak aktif</span>
+              {% elif offers|length>1 and o.price==offers[0].price %}<span class="tag green">Harga terendah</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="empty">Tiada tawaran.</p>{% endif %}
+  </form>
+{% endif %}
+{% if receipts %}
+  <section class="panel">
+    <div class="panel-head"><h2>Rekod penerimaan</h2><strong>Jumlah invois {{ receipts|sum(attribute='subtotal')|rm }}</strong></div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Invois</th><th>Direkod oleh</th><th class="num">Unit</th><th class="num">Seunit</th><th class="num">Jumlah</th><th class="num">WAC baharu</th></tr></thead>
+      <tbody>
+      {% for m in receipts %}
+      <tr><td><strong>{{ m.invoice_no }}</strong><small>{{ m.received_on.strftime('%d/%m/%Y') }}</small></td>
+        <td data-label="Direkod oleh">{{ m.actor }}</td>
+        <td class="num" data-label="Unit">{{ m.quantity|number }}</td>
+        <td class="num" data-label="Seunit">{{ m.purchase_unit_cost|rm }}</td>
+        <td class="num" data-label="Jumlah">{{ m.subtotal|rm }}</td>
+        <td class="num" data-label="WAC baharu">{{ m.wac_after|rm }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+{% endif %}
+{% if admin and q.status not in ('COMPLETED','CANCELLED') %}
+  <details class="cancel-order">
+    <summary>Batalkan {{ 'baki pesanan' if waiting else 'quotation' }}</summary>
+    <form method="post">{{ version() }}
+      <p class="hint">Penerimaan terdahulu kekal dalam rekod. Pesanan ini tidak boleh dibuka semula selepas dibatalkan.</p>
+      <button class="btn compact red" name="action" value="cancel">Sahkan pembatalan</button>
+    </form>
+  </details>
+{% endif %}
+</div>
+{% endblock %}

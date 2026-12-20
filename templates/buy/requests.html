@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import filter_actions,pagination %}
+{% from 'buy/shared.html' import status as stage_tag %}
+{% set section='quotes' if quotes else 'requests' %}
+{% block title %}{{ 'Quotation' if quotes else 'Permintaan pembelian' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ self.title() }}</h1><p id="filter-summary" aria-live="polite">{{ pager.total }} PR{% if not quotes and g.user.role=='STAFF' %} milik saya{% endif %}</p></div>
+  <div class="actions">
+  {% if g.user.role=='STAFF' %}
+    {% if demo %}{{ link(url_for('purchasing.create',example=1),'file-text','Cuba contoh 3 produk') }}{% endif %}
+    {{ link(url_for('purchasing.create'),'plus','PR baharu','primary') }}
+  {% elif quotes %}
+    {{ link(url_for('procurement.index'),'archive','Arkib quotation') }}
+    {{ link(url_for('purchasing.index_requests'),'clipboard-list','Semua PR') }}
+  {% else %}{{ link(url_for('purchasing.index_quotes'),'files','Quotation') }}{% endif %}
+  </div>
+</div>
+<form class="filters">
+  <label class="search">{{ icon('search') }}<input name="q" aria-label="Cari PR" value="{{ q }}" placeholder="Cari PR, tujuan, SKU atau produk"></label>
+  <select name="status" aria-label="Status PR">
+    <option value="">Semua status</option>
+    {% for code,label in stages.items() %}<option value="{{ code }}" {{ 'selected' if status==code }}>{{ label }}</option>{% endfor %}
+  </select>
+  {{ filter_actions(request.endpoint) }}
+</form>
+<div class="panel" id="filter-results">
+{% if listing %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Permintaan</th><th>Dimohon oleh</th><th class="num">Produk</th><th class="num">Bajet / anggaran</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for pr in listing %}
+    {% set url=url_for('purchasing.detail',pr_id=pr.pr_id) %}
+    <tr>
+      <td><a class="text-link" href="{{ url }}">PR-{{ pr.pr_id }} · {{ pr.purpose }}</a><small>{{ pr.created_at.strftime('%d/%m/%Y') }}</small></td>
+      <td data-label="Dimohon oleh">{{ pr.requester }}</td>
+      <td data-label="Produk" class="num">{{ pr.line_count }}</td>
+      <td data-label="Bajet / anggaran" class="num">{{ (pr.budget or pr.estimate)|rm }}</td>
+      <td data-label="Status">{{ stage_tag(pr.stage,stages) }}</td>
+      <td><a class="btn compact" href="{{ url }}">
+        {% if g.user.role=='MANAGER' and pr.stage in ('SUBMITTED','REVIEW') %}Semak
+        {% elif admin and pr.stage=='QUOTING' %}Banding
+        {% elif g.user.role=='STAFF' and pr.stage=='RETURNED' %}Pinda
+        {% else %}Buka{% endif %}{{ icon('arrow-right') }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ pagination(pager) }}
+{% else %}
+<div class="empty">{{ icon('clipboard-list') }}
+  <h2>{{ 'Tiada PR sepadan' if q or status else ('Belum ada PR diluluskan' if quotes else 'Belum ada permintaan') }}</h2>
+  {% if not q and not status %}
+  <p class="hint">{% if g.user.role=='STAFF' %}Pilih PR baharu untuk mohon beberapa produk sekali gus.
+  {% elif admin %}Selepas Manager meluluskan PR Staff, buka PR untuk merekod quotation vendor.
+  {% else %}PR yang dihantar oleh Staff dan pilihan vendor daripada Admin akan muncul dalam senarai permintaan.{% endif %}</p>
+  {% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set section='IN' %}
+{% block title %}Semak stok masuk{% endblock %}
+{% block content %}
+{% set balance=product.current_stock+m.quantity %}
+<div class="page-head">
+  <div><h1>Semak stok masuk</h1>
+    <p>{{ product.sku }} · {{ product.product_name }}{% if order %} · Pesanan #{{ order.quote_id }}{% endif %}</p>
+  </div>
+  <span class="tag amber">Belum disimpan</span>
+</div>
+{% if warning %}<div class="alert" role="alert">{{ warning }}</div>{% endif %}
+{% if order and m.purchase_unit_cost!=order.price %}
+<p class="receipt-info amber" role="status">Harga invois {{ m.purchase_unit_cost|rm }} berbeza daripada sebut harga {{ order.price|rm }} seunit. Semak invois sebelum sahkan. WAC akan dikira menggunakan harga invois.</p>
+{% endif %}
+<div class="movement-layout review-layout">
+  <section class="panel balance">
+    <div class="panel-head"><h2>Kos purata berwajaran (WAC)</h2>{{ icon('calculator') }}</div>
+    <dl>
+      <div><dt>Stok sedia ada<small>{{ product.current_stock|number }} unit × {{ product.unit_cost|rm }}</small></dt><dd>{{ costs.previous|rm }}</dd></div>
+      <div><dt>Stok diterima<small>{{ m.quantity|number }} unit × {{ m.purchase_unit_cost|rm }}</small></dt><dd>+ {{ costs.purchase|rm }}</dd></div>
+      <div><dt>Nilai stok selepas terima</dt><dd>{{ costs.total|rm }}</dd></div>
+      <div><dt>Baki stok</dt><dd>{{ balance|number }} unit</dd></div>
+    </dl>
+    <div class="wac-result">
+      <div>WAC baharu seunit<small>{{ costs.total|rm }} ÷ {{ balance|number }} unit</small></div>
+      <strong>{{ costs.average|rm }}</strong>
+    </div>
+    <p class="hint">Jumlah nilai stok dibahagi dengan jumlah unit selepas penerimaan. Pengiraan menggunakan nilai penuh sebelum pembundaran paparan.</p>
+  </section>
+  <section class="panel balance">
+    <div class="panel-head"><h2>Butiran invois</h2>{{ icon('receipt-text') }}</div>
+    <dl>
+      <div><dt>Pembekal</dt><dd>{{ m.supplier }}</dd></div>
+      {% if order %}<div><dt>Sebut harga</dt><dd>{{ order.quotation_no }}</dd></div>{% endif %}
+      <div><dt>No. invois</dt><dd>{{ m.invoice_no }}</dd></div>
+      <div><dt>Tarikh terima</dt><dd>{{ m.received_on.strftime('%d/%m/%Y') }}</dd></div>
+      {% if m.reference_no %}<div><dt>Rujukan</dt><dd>{{ m.reference_no }}</dd></div>{% endif %}
+      {% if m.remarks %}<div><dt>Catatan</dt><dd>{{ m.remarks }}</dd></div>{% endif %}
+      {% if order %}
+      <div><dt>Baki pesanan selepas ini</dt><dd>{{ (order.remaining-m.quantity)|number }} unit</dd></div>
+      {% endif %}
+    </dl>
+    <p class="hint">Direkod oleh {{ g.user.name }}</p>
+  </section>
+</div>
+<form method="post" class="actions review-actions">
+  {{ csrf() }}<input type="hidden" name="review" value="{{ token }}">
+  {% for key in ('request_key','product_id','quantity','supplier_id','reference_no','purchase_unit_cost','invoice_no','received_on') %}
+  <input type="hidden" name="{{ key }}" value="{{ m[key] }}">
+  {% endfor %}
+  <textarea hidden name="remarks">{{ m.remarks }}</textarea>
+  <button type="submit" name="action" value="confirm" class="btn primary">{{ icon('check') }}Sahkan stok masuk</button>
+  <button type="submit" name="action" value="edit" class="btn">{{ icon('pencil') }}Edit penerimaan</button>
+</form>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import dates,transactions,filter_actions,category_select,pagination %}
+{% set section='history' %}
+{% block title %}Transaksi{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Sejarah transaksi</h1><p id="filter-summary" aria-live="polite">{{ pager.total|number }} rekod</p></div>
+  {% if operator %}<div class="actions">{{ link(url_for('inventory.movement',kind='OUT'),'arrow-up-right','Stok keluar') }}{{ link(url_for('inventory.movement',kind='IN'),'arrow-down-left','Stok masuk','primary') }}</div>{% endif %}
+</div>
+<button class="btn filter-toggle" type="button" aria-expanded="false" aria-controls="history-filters" id="toggle-filters">{{ icon('sliders-horizontal') }}Cari dan tapis<span id="filter-active" {{ 'hidden' if not (q or product or kind or actor or supplier or category or start or end) }}>· Aktif</span></button>
+<form class="filters history-filters" id="history-filters">
+  <label class="search">{{ icon('search') }}<input name="q" value="{{ q }}" placeholder="Cari SKU, produk, invois, PR, PO atau GRN…" aria-label="Cari transaksi"></label>
+  <label>Produk<select name="product"><option value="">Semua produk</option>{% for p in products %}<option value="{{ p.product_id }}" {{ 'selected' if p.product_id==product }}>{{ p.sku }} · {{ p.product_name }}</option>{% endfor %}</select></label>
+  <label>Jenis<select name="type"><option value="">Semua jenis</option><option value="IN" {{ 'selected' if kind=='IN' }}>Masuk</option><option value="OUT" {{ 'selected' if kind=='OUT' }}>Keluar</option></select></label>
+  <label>Pengguna<select name="user"><option value="">Semua pengguna</option>{% for u in actors %}<option value="{{ u.user_id }}" {{ 'selected' if actor==u.user_id }}>{{ u.name }}</option>{% endfor %}</select></label>
+  <label>Pembekal<select name="supplier"><option value="">Semua pembekal</option>{% for s in suppliers %}<option value="{{ s.supplier_id }}" {{ 'selected' if supplier==s.supplier_id }}>{{ s.name }}</option>{% endfor %}</select></label>
+  <label>Kategori{{ category_select(categories,category) }}</label>
+  {{ dates(start,end) }}
+  <div class="actions">{{ filter_actions('reports.history') }}</div>
+</form>
+<div class="panel" id="filter-results">
+  {{ transactions(movements,true) }}
+  {{ pagination(pager) }}
+</div>
+{% endblock %}

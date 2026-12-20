@@ -1,0 +1,21 @@
+-- Jalankan sebagai pentadbir MySQL selepas mencipta akaun aplikasi.
+GRANT SELECT ON stockwise_db.categories TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.products TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.suppliers TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.users TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON stockwise_db.user_sessions TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT ON stockwise_db.stock_movements TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.quotations TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON stockwise_db.quotation_offers TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.purchase_requests TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON stockwise_db.request_items TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.vendor_quotes TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON stockwise_db.vendor_prices TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT ON stockwise_db.purchase_orders TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.order_items TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT ON stockwise_db.goods_receipts TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT ON stockwise_db.receipt_movements TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT ON stockwise_db.purchase_events TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON stockwise_db.stock_counts TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON stockwise_db.stock_count_items TO 'stockwise_app'@'localhost';
+GRANT SELECT, INSERT ON stockwise_db.stock_count_events TO 'stockwise_app'@'localhost';

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% set section=kind %}
+{% set incoming=kind=='IN' %}
+{% block title %}Stok {{ 'masuk' if incoming else 'keluar' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ 'Terima stok' if order else self.title() }}</h1>
+    {% if incoming %}<p>Isi kuantiti yang sampai dan harga seunit mengikut invois.</p>{% endif %}
+  </div>
+  {% if incoming %}{{ link(url_for('procurement.detail',quote_id=order.quote_id) if order else url_for('procurement.index'),'files','Pesanan #'~order.quote_id if order else 'Quotation') }}{% endif %}
+</div>
+<div class="movement-layout">
+  <form method="post" id="movement-form" class="panel editor">
+    {{ csrf() }}<input type="hidden" name="request_key" value="{{ key }}">
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+    {% if order %}
+    <div class="receipt-info">
+      <strong>{{ order.supplier }} · {{ order.quotation_no }}</strong>
+      <p>{{ order.received_qty|number }} daripada {{ order.quantity|number }} unit diterima · Baki {{ order.remaining|number }} unit</p>
+      <p>Harga tawaran {{ order.price|rm }} seunit</p>
+    </div>
+    {% endif %}
+    <label>Produk
+      <select name="product_id" id="product" {{ 'disabled' if order else 'required' }}>
+        <option value="">Pilih produk</option>
+        {% for p in products %}
+        <option value="{{ p.product_id }}" data-stock="{{ p.current_stock }}" data-level="{{ p.reorder_level }}" data-sku="{{ p.sku }}" data-name="{{ p.product_name }}" {{ 'selected' if selected==p.product_id }}>{{ p.sku }} · {{ p.product_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <output class="mobile-preview" id="mobile-preview"></output>
+    <div class="pair">
+      <label>{{ 'Kuantiti diterima' if incoming else 'Kuantiti' }} (unit)<input id="quantity" type="number" inputmode="numeric" name="quantity" min="1" step="1" {% if order %}max="{{ order.remaining }}" data-remaining="{{ order.remaining }}"{% endif %} required value="{{ request.form.get('quantity',order.remaining if order else '') }}" placeholder="0"></label>
+      {% if incoming %}
+      <label>Harga invois seunit (RM)<input name="purchase_unit_cost" type="number" inputmode="decimal" min="0.01" step="0.01" required value="{{ request.form.get('purchase_unit_cost',order.price if order else '') }}" placeholder="0.00"></label>
+      {% else %}
+      <label>Rujukan (pilihan)<input name="reference_no" maxlength="50" value="{{ request.form.get('reference_no','') }}"></label>
+      {% endif %}
+    </div>
+    {% if incoming %}
+    <div class="pair">
+      <label>No. invois<input name="invoice_no" maxlength="50" required value="{{ request.form.get('invoice_no','') }}" placeholder="INV-001"></label>
+      <label>Tarikh terima<input type="date" name="received_on" max="{{ today }}" required value="{{ request.form.get('received_on',today) }}"></label>
+    </div>
+    <label>Rujukan (pilihan)<input name="reference_no" maxlength="50" value="{{ request.form.get('reference_no','') }}"></label>
+    {% endif %}
+    <label>{{ 'Catatan (pilihan)' if incoming else 'Tujuan pengeluaran' }}
+      <textarea rows="3" name="remarks" maxlength="255" {{ 'required' if not incoming }}>{{ request.form.get('remarks','') }}</textarea>
+    </label>
+    <div class="actions">
+      {% if incoming %}
+      <button type="submit" class="btn primary" name="action" value="review">{{ icon('calculator') }}Semak WAC</button>
+      {% else %}
+      <button type="submit" class="btn primary">{{ icon('check') }}Simpan stok keluar</button>
+      {% endif %}
+      <a class="btn" href="{{ url_for('procurement.detail',quote_id=order.quote_id) if order else url_for('products') }}">Batal</a>
+    </div>
+  </form>
+  <section class="panel balance" data-mode="{{ kind }}">
+    <div class="panel-head"><h2>Semakan baki</h2>{{ icon('package') }}</div>
+    <dl aria-live="polite">
+      <div><dt>SKU</dt><dd id="current-sku">—</dd></div>
+      <div><dt>Stok semasa</dt><dd id="available">—</dd></div>
+      <div><dt>Paras pesanan</dt><dd id="threshold">—</dd></div>
+      <div><dt>Baki selepas rekod</dt><dd id="after">—</dd></div>
+    </dl>
+    <p class="hint">Direkod oleh {{ g.user.name }}</p>
+  </section>
+</div>
+{% endblock %}

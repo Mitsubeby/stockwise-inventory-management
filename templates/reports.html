@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import period %}
+{% set section='reports' %}
+{% block title %}Laporan{% endblock %}
+{% macro csv(kind,label) %}
+{{ link(url_for('reports.report',csv=kind,category=category,mula=start,akhir=end),'download',label,'compact') }}
+{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>Laporan</h1><div id="filter-summary">{{ csv('transaksi','CSV transaksi') }}</div></div>
+{{ period(categories,category,start,end) }}
+<div id="filter-results">
+<div class="charts">
+  <section class="panel">
+    <div class="panel-head"><h2>Ringkasan bulanan</h2>{{ csv('bulanan','CSV') }}</div>
+    {% if months %}<table class="simple"><thead><tr><th>Bulan</th><th class="num">Masuk</th><th class="num">Keluar</th></tr></thead><tbody>
+      {% for m in months %}<tr><td>{{ m.month }}</td><td class="num">{{ m.incoming|number }}</td><td class="num">{{ m.outgoing|number }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="empty">Tiada pergerakan dalam tempoh ini.</p>{% endif %}
+  </section>
+  <section class="panel"><h2>Produk paling banyak keluar</h2>
+    {% if top %}<dl>{% for p in top %}<div><dt>{{ p.product_name }}</dt><dd>{{ p.units|number }} unit</dd></div>{% endfor %}</dl>
+    {% else %}<p class="empty">Tiada stok keluar dalam tempoh ini.</p>{% endif %}
+  </section>
+</div>
+<section class="panel">
+  <div class="panel-head"><h2>Stok rendah dan habis sekarang</h2>{{ csv('stok','CSV stok') }}</div>
+  {% if stock %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Produk</th><th>Kategori</th><th class="num">Baki</th><th class="num">Paras pesan</th><th>Status</th></tr></thead>
+    <tbody>{% for p in stock %}
+    <tr><td><strong>{{ p.product_name }}</strong><small>{{ p.sku }}</small></td><td data-label="Kategori">{{ p.category_name }}</td>
+    <td data-label="Baki" class="num">{{ p.current_stock }}</td><td data-label="Paras pesan" class="num">{{ p.reorder_level }}</td>
+    <td data-label="Status"><span class="tag {{ 'amber' if p.current_stock else 'red' }}">{{ 'Rendah' if p.current_stock else 'Habis' }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p class="empty">Semua produk aktif melebihi paras pesanan.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

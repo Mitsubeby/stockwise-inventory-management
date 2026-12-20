@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% set section='IN' %}
+{% block title %}Terima stok · PO-{{ po.po_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Terima stok</h1><p>PO-{{ po.po_id }} · {{ po.supplier_name }} · {{ po.quotation_no }}</p></div>
+  {{ link(url_for('purchasing.order',po_id=po.po_id),'arrow-left','Kembali ke PO') }}
+</div>
+<form method="post" class="quote-stack">
+  {{ csrf() }}<input type="hidden" name="request_key" value="{{ key }}">
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <section class="panel buy-fields">
+    <div class="pair">
+      <label>No. invois<input name="invoice_no" maxlength="50" required value="{{ values.get('invoice_no','') }}" placeholder="INV-001"></label>
+      <label>Tarikh diterima<input type="date" name="received_on" required min="1000-01-01" max="{{ today }}" value="{{ values.get('received_on',today) }}"></label>
+    </div>
+    <label>Catatan (pilihan)<input name="remarks" maxlength="255" value="{{ values.get('remarks','') }}" placeholder="Contoh, penghantaran pertama"></label>
+  </section>
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Barang yang sampai</h2><p class="hint">Isi unit yang diterima sahaja. Semak harga seunit dengan invois vendor.</p></div>
+      <button type="button" class="btn compact" data-fill>{{ icon('check-check') }}Isi semua baki</button>
+    </div>
+    <div class="table-wrap"><table class="line-table">
+      <thead><tr><th>Produk</th><th class="num">Baki PO</th><th class="num">Harga PO</th><th class="num">Unit diterima</th><th class="num">Harga invois (RM)</th></tr></thead>
+      <tbody>{% for i in lines if i.remaining %}
+        <tr><td><strong>{{ i.product_name }}</strong><small>{{ i.sku }}</small></td>
+          <td class="num" data-label="Baki PO">{{ i.remaining|number }}</td>
+          <td class="num" data-label="Harga PO">{{ i.price|rm }}</td>
+          <td class="num" data-label="Unit diterima">
+            <input type="number" name="qty_{{ i.product_id }}" min="0" max="{{ i.remaining }}" step="1" inputmode="numeric" aria-label="Kuantiti {{ i.sku }}" placeholder="0" data-remaining="{{ i.remaining }}" value="{{ values.get('qty_'~i.product_id,'') }}">
+          </td>
+          <td class="num" data-label="RM seunit">
+            <input type="number" name="price_{{ i.product_id }}" min="0.01" step="0.01" inputmode="decimal" aria-label="Harga {{ i.sku }}" value="{{ values.get('price_'~i.product_id,i.price) }}">
+          </td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  <div class="panel panel-head buy-submit"><span>Stok dikemas kini selepas pengesahan.</span>
+    <button class="btn primary" name="action" value="review">Semak WAC {{ icon('arrow-right') }}</button>
+  </div>
+</form>
+{% endblock %}

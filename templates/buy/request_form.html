@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from 'buy/shared.html' import products_upload %}
+{% set section='requests' %}
+{% block title %}{{ 'Pinda PR-'~pr.pr_id if pr else 'PR baharu' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ self.title() }}</h1><p>{{ g.user.name }} · Gudang utama</p></div>
+  {{ link(url_for('purchasing.index_requests'),'arrow-left','Permintaan') }}
+</div>
+<form method="post" class="quote-stack" data-bulk-form>
+  {{ csrf() }}<input type="hidden" name="request_key" value="{{ key }}">
+  {% if pr %}<input type="hidden" name="revision" value="{{ pr.revision }}">{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <section class="panel buy-fields pair">
+    <label>Tujuan pembelian<input name="purpose" required maxlength="255" value="{{ values.get('purpose','') }}" placeholder="Contoh, bekalan pejabat bulan hadapan"></label>
+    <label>Anggaran keseluruhan (RM)<input name="estimate" type="number" min="0.01" step="0.01" required inputmode="decimal" value="{{ values.get('estimate','') }}" placeholder="0.00"></label>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Produk dimohon</h2><p class="hint">Isi kuantiti untuk produk yang diperlukan sahaja.</p></div>
+      <input type="search" data-find aria-label="Cari produk" placeholder="Cari nama atau SKU">
+    </div>
+    {{ products_upload('kuantiti','NET-001,30\nIT-001,10') }}
+    <div class="table-wrap"><table class="line-table">
+      <thead><tr><th>Produk</th><th class="num">Stok semasa</th><th class="num">Kuantiti dimohon</th></tr></thead>
+      <tbody>{% for p in products %}
+        <tr data-product="{{ p.sku }} {{ p.product_name }}">
+          <td><strong>{{ p.product_name }}</strong><small>{{ p.sku }}</small></td>
+          <td data-label="Stok semasa" class="num">{{ p.current_stock|number }}</td>
+          <td data-label="Kuantiti" class="num"><input name="qty_{{ p.product_id }}" type="number" min="1" max="4294967295" step="1" inputmode="numeric" aria-label="Kuantiti {{ p.sku }}" data-sku="{{ p.sku }}" value="{{ values.get('qty_'~p.product_id,'') }}" placeholder="—"></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  <div class="panel panel-head buy-submit">
+    <strong data-count aria-live="polite"></strong>
+    <button type="submit" class="btn primary">Hantar kepada Manager {{ icon('arrow-right') }}</button>
+  </div>
+</form>
+{% endblock %}
